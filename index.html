@@ -1,0 +1,18 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>matchledger</title><style>body{font:15px/1.5 system-ui,sans-serif;max-width:860px;margin:2rem auto;padding:0 1rem;color:#222}textarea,input{width:100%;box-sizing:border-box;font:inherit;padding:.5rem;border:1px solid #bbb;border-radius:6px}textarea{min-height:140px;font-family:ui-monospace,monospace}button{font:inherit;padding:.4rem .9rem;margin:.4rem .4rem .4rem 0;border:1px solid #444;background:#fff;border-radius:6px;cursor:pointer}table{border-collapse:collapse;width:100%;margin:.6rem 0}td,th{border:1px solid #ccc;padding:.3rem .5rem;text-align:left}pre{background:#f4f4f4;padding:.7rem;border-radius:6px;white-space:pre-wrap;overflow:auto}.bad{background:#fde8e8}.ok{background:#e8f7e8}small{color:#666}@media(prefers-color-scheme:dark){body{background:#181818;color:#ddd}textarea,input,button{background:#222;color:#ddd;border-color:#666}pre{background:#252525}td,th{border-color:#444}.bad{background:#4a2222}.ok{background:#1f3a1f}small{color:#999}}</style></head><body>
+<h1>matchledger</h1><p>Match purchase orders, invoices and payments. One <code>ref,amount</code> per line in each box. Runs in your browser.</p>
+<h3>POs</h3><textarea id="po" placeholder="PO-1001,500.00"></textarea>
+<h3>Invoices</h3><textarea id="inv" placeholder="PO-1001,500.00"></textarea>
+<h3>Payments</h3><textarea id="pay" placeholder="PO-1001,500.00"></textarea>
+<button onclick="run()">Match</button><div id="out"></div>
+<script>
+function parse(t){const m=new Map();for(const l of t.split(/\n/)){if(!l.trim())continue;const i=l.lastIndexOf(',');if(i<0)continue;
+ const ref=l.slice(0,i).trim().toUpperCase(),amt=parseFloat(l.slice(i+1).replace(/[^\d.-]/g,''));if(ref&&!isNaN(amt))m.set(ref,(m.get(ref)||0)+amt)}return m}
+function match(po,inv,pay){const refs=[...new Set([...po.keys(),...inv.keys(),...pay.keys()])].sort();
+ return refs.map(r=>{const a=[po.get(r),inv.get(r),pay.get(r)];let s;
+  if(a.some(x=>x===undefined))s='missing '+['PO','invoice','payment'].filter((_,i)=>a[i]===undefined).join(', ');
+  else if(a.every(x=>Math.abs(x-a[0])<0.005))s='matched';else s='amount differs';
+  return{ref:r,po:a[0],inv:a[1],pay:a[2],status:s}})}
+function run(){const rows=match(parse(po.value),parse(inv.value),parse(pay.value));const f=v=>v===undefined?'—':v.toFixed(2);
+ out.innerHTML='<table><tr><th>Ref</th><th>PO</th><th>Invoice</th><th>Payment</th><th>Status</th></tr>'+rows.map(r=>'<tr class="'+(r.status==='matched'?'ok':'bad')+'"><td>'+r.ref.replace(/[&<>]/g,'')+'</td><td>'+f(r.po)+'</td><td>'+f(r.inv)+'</td><td>'+f(r.pay)+'</td><td>'+r.status+'</td></tr>').join('')+'</table>'}
+if(typeof module!=='undefined')module.exports={parse,match};
+</script></body></html>
